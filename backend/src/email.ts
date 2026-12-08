@@ -6,7 +6,7 @@ import { signTicket } from "./crypto.js";
 const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
-export const appUrl = () => config.FRONTEND_ORIGIN.split(",")[0].trim().replace(/\/$/, "");
+export const appUrl = () => config.FRONTEND_ORIGIN.split(",")[0].trim().replace(/^["']|["']$/g, "").replace(/\/+$/, "");
 
 function html(lines: string[], link?: { label: string; url: string }) {
   const p = lines.map((l) => `<p style="margin:0 0 14px">${esc(l)}</p>`).join("");
