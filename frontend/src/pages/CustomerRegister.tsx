@@ -1,3 +1,4 @@
+import { DateField, TimeField } from "../components/DateTimeFields";
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, errText } from "../lib/api";
@@ -58,9 +59,9 @@ export default function CustomerRegister() {
             <select id="cp" value={f.callPreference} onChange={(e) => set("callPreference", e.target.value)}>
               <option value="">Select</option>{CALL_OPTIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
           <div className="field"><label htmlFor="cd">Date</label>
-            <input id="cd" type="date" min={new Date().toISOString().slice(0, 10)} value={f.callDate} onChange={(e) => set("callDate", e.target.value)} /></div>
+            <DateField id="cd" min={new Date().toISOString().slice(0, 10)} value={f.callDate} onChange={(v) => set("callDate", v)} /></div>
           <div className="field"><label htmlFor="ct">Time</label>
-            <input id="ct" type="time" value={f.callTime} onChange={(e) => set("callTime", e.target.value)} /></div>
+            <TimeField id="ct" value={f.callTime} onChange={(v) => set("callTime", v)} /></div>
         </>)}
         <div className="field full"><label>
           <input type="checkbox" checked={f.consent} onChange={(e) => set("consent", e.target.checked)} />{" "}

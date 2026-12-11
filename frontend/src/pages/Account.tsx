@@ -3,6 +3,7 @@ import { useAuth } from "../lib/auth";
 import { errText } from "../lib/api";
 import FileField from "../components/FileField";
 import FieldInput from "../components/FieldInput";
+import { FlagCallout, FlagsPopup } from "../components/FlagPopup";
 import { DISPLAY_ORDER, FIELDS, STATUS_LABEL, labelOf, showValue, statusTone } from "../lib/fields";
 
 type Reg = {
@@ -32,6 +33,12 @@ export default function Account() {
     finally { setBusy(false); }
   }
   const post = (path: string, body?: unknown) => authed(path, { method: "POST", body: JSON.stringify(body ?? {}) });
+
+  const goTo = (field: string) => {
+    const el = document.getElementById(field.startsWith("doc:") ? `doc-${field.slice(4)}` : `f-${field}`);
+    el?.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (el && "focus" in el) (el as HTMLElement).focus({ preventScroll: true });
+  };
 
   if (!r) return <div className="card">{err ? <div className="alert error" role="alert">{err}</div> : <p role="status">Loading...</p>}</div>;
 
@@ -63,12 +70,17 @@ export default function Account() {
       {r.status === "CHANGES_REQUESTED" && (
         <section>
           <h2>Please correct these items</h2>
+          <FlagsPopup flags={r.flags} onFix={goTo} />
           <ul>{openFlags.map((f) => <li key={f.id}><strong>{labelOf(f.field)}:</strong> {f.message}</li>)}</ul>
           {docFlags.filter((f) => !f.resolved).map((f) => {
             const t = f.field.slice(4);
-            return <FileField key={f.id} label={labelOf(f.field)} docType={t}
-              upload={async (blob, dt) => { await authedUpload("/api/me/upload", blob, { "x-doc-type": dt }); await load(); return { id: "", mime: blob.type }; }}
-              onDone={() => undefined} />;
+            return (
+              <div key={f.id} id={`doc-${t}`} tabIndex={-1} className="flagged-box">
+                <FlagCallout message={f.message} />
+                <FileField label={labelOf(f.field)} docType={t}
+                  upload={async (blob, dt) => { await authedUpload("/api/me/upload", blob, { "x-doc-type": dt }); await load(); return { id: "", mime: blob.type }; }}
+                  onDone={() => undefined} />
+              </div>);
           })}
           {textKeys.length > 0 ? (
             <div className="grid">
@@ -78,10 +90,10 @@ export default function Account() {
                 const cur = r.fields[k];
                 const val = edits[k] ?? (isSecret ? "" : def.kind === "list" ? JSON.stringify(cur ?? []) : String(cur ?? ""));
                 return (
-                  <div className={`field ${def.kind === "textarea" || def.kind === "list" ? "full" : ""}`} key={k}>
+                  <div className={`field ${def.kind === "textarea" || def.kind === "list" ? "full" : ""} ${flagFor(k) ? "flagged-box" : ""}`} key={k}>
                     <label htmlFor={`f-${k}`}>{def.label}</label>
                     <FieldInput name={k} value={val} onChange={(v) => setEdits((s) => ({ ...s, [k]: v }))} />
-                    {flagFor(k) && <span className="err">{flagFor(k)!.message}</span>}
+                    {flagFor(k) && <FlagCallout message={flagFor(k)!.message} />}
                   </div>
                 );
               })}

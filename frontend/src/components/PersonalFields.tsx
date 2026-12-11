@@ -1,3 +1,4 @@
+import { DateField } from "./DateTimeFields";
 import { useEffect, useState } from "react";
 import { api, type ApiFailure } from "../lib/api";
 
@@ -65,7 +66,7 @@ export default function PersonalFields({ f, set, setMany, emailState }: {
       <div className="field"><label htmlFor="ln">Last name</label>
         <input id="ln" value={f.lastName} onChange={(e) => set("lastName", e.target.value)} autoComplete="family-name" required /></div>
       <div className="field"><label htmlFor="dob">Date of birth</label>
-        <input id="dob" type="date" value={f.dob} max={new Date().toISOString().slice(0, 10)} onChange={(e) => set("dob", e.target.value)} autoComplete="bday" required /></div>
+        <DateField id="dob" value={f.dob} max={new Date().toISOString().slice(0, 10)} onChange={(v) => set("dob", v)} required /></div>
       <div className="field"><label htmlFor="mob">Mobile (10 digits)</label>
         <input id="mob" inputMode="numeric" maxLength={10} value={f.mobile} onChange={(e) => set("mobile", e.target.value.replace(/\D/g, ""))} autoComplete="tel-national" required /></div>
       <div className="field"><label htmlFor="em">Email</label>

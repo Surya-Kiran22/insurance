@@ -22,6 +22,7 @@ const AgentRegister = lazy(() => import("./pages/AgentRegister"));
 const Account = lazy(() => import("./pages/Account"));
 const StaffManagement = lazy(() => import("./pages/StaffManagement"));
 const Applications = lazy(() => import("./pages/Applications"));
+const Monitor = lazy(() => import("./pages/Monitor"));
 const ApplicationDetail = lazy(() => import("./pages/ApplicationDetail"));
 const Tickets = lazy(() => import("./pages/Tickets"));
 const Content = lazy(() => import("./pages/Content"));
@@ -43,6 +44,7 @@ export default function App() {
             <Route path="staff" element={<StaffManagement />} />
             <Route path="applications" element={<Applications />} />
             <Route path="applications/:appNo" element={<ApplicationDetail />} />
+            <Route path="monitor" element={<Monitor />} />
             <Route path="tickets" element={<Tickets />} />
             <Route path="content" element={<Content />} />
             <Route path="audit" element={<Audit />} />

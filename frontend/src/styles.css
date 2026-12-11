@@ -231,3 +231,27 @@ nav a.nav-cta:hover { background: var(--primary-600); color: #fff; }
 .skeleton { background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 37%, #e2e8f0 63%); background-size: 400% 100%; animation: sk 1.4s ease infinite; border-radius: 8px; min-height: 18px; }
 @keyframes sk { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
 @media (prefers-reduced-motion: reduce) { .skeleton, .btn { animation: none; transition: none; } }
+
+/* ---- date/time fields, multi-select dropdown, flag pop-ups ---- */
+.dt-row { position: relative; display: flex; gap: 6px; align-items: stretch; }
+.dt-row > input:not(.dt-native) { flex: 1; min-width: 0; }
+.dt-btn { border: 1px solid var(--border); background: #fff; border-radius: 8px; padding: 0 10px; cursor: pointer; font-size: 1.1rem; }
+.dt-btn:hover { background: #f1f5f9; }
+.dt-native { position: absolute; right: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; border: 0; padding: 0; }
+.dt-pop { position: absolute; z-index: 30; top: calc(100% + 6px); right: 0; display: flex; gap: 6px; align-items: center; background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 10px; box-shadow: 0 12px 28px rgba(15,23,42,.18); }
+.dt-pop select { width: auto; }
+.msel { position: relative; }
+.msel-btn { width: 100%; text-align: left; display: flex; justify-content: space-between; border: 1px solid var(--border); background: #fff; border-radius: 8px; padding: 9px 12px; cursor: pointer; font: inherit; }
+.msel-panel { position: absolute; z-index: 25; left: 0; right: 0; top: calc(100% + 4px); max-height: 260px; overflow: auto; background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 6px; box-shadow: 0 12px 28px rgba(15,23,42,.18); }
+.msel-panel label { display: flex; gap: 8px; align-items: center; padding: 7px 8px; border-radius: 6px; font-weight: 400; cursor: pointer; }
+.msel-panel label:hover { background: #f1f5f9; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.tag { display: inline-flex; align-items: center; gap: 4px; background: #e0e7ff; color: #1e3a8a; border-radius: 999px; padding: 3px 6px 3px 10px; font-size: .85rem; }
+.tag button { border: 0; background: transparent; cursor: pointer; font-size: 1rem; line-height: 1; color: inherit; }
+.flagged-box { border: 2px solid #fca5a5; background: #fff7f7; border-radius: 10px; padding: 10px; }
+.flag-pop { position: relative; margin-top: 8px; display: flex; flex-direction: column; gap: 2px; background: #fee2e2; color: #7f1d1d; border: 1px solid #fca5a5; border-radius: 10px; padding: 8px 12px; font-size: .9rem; animation: flagPulse 2s ease-in-out infinite; }
+.flag-pop::before { content: ""; position: absolute; top: -7px; left: 18px; width: 12px; height: 12px; background: #fee2e2; border-left: 1px solid #fca5a5; border-top: 1px solid #fca5a5; transform: rotate(45deg); }
+@keyframes flagPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(220,38,38,.35); } 50% { box-shadow: 0 0 0 6px rgba(220,38,38,0); } }
+.flag-list { padding-left: 18px; display: grid; gap: 8px; }
+.flag-pill { position: fixed; right: 16px; bottom: 16px; z-index: 40; border: 0; border-radius: 999px; padding: 10px 16px; background: #dc2626; color: #fff; font-weight: 600; cursor: pointer; box-shadow: 0 8px 20px rgba(220,38,38,.4); animation: flagPulse 2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .flag-pop, .flag-pill { animation: none; } }

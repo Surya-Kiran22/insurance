@@ -74,6 +74,61 @@ appRoutes.get("/", requirePerm("registrations", "view"), asyncH(async (req, res)
   res.json({ total, page: p.data.page, pageSize: size, rows: all.slice((p.data.page - 1) * size, p.data.page * size) });
 }));
 
+// ---------------- monitor: corrections in progress (supervisors, managers, super admins) ----------------
+// Shows only application number, name, kind and status, never personal data.
+appRoutes.get("/monitor", requirePerm("registrations", "view"), asyncH(async (req, res) => {
+  const role = req.user!.role;
+  if (role !== "supervisor" && role !== "manager" && role !== "super_admin") throw new ApiError(403, "ERR_AUTH_017", "Only supervisors and managers can open the monitor");
+  const since = new Date(Date.now() - 14 * 86_400_000).toISOString();
+  const kindOf = (no: string): Kind => (no.startsWith("AGT-") ? "agent" : "customer");
+
+  // Names and current status for a set of application numbers.
+  const lookup = async (nos: string[]) => {
+    const info = new Map<string, { name: string; kind: Kind; status: string }>();
+    for (const kind of ["agent", "customer"] as Kind[]) {
+      const want = nos.filter((n) => kindOf(n) === kind);
+      if (!want.length) continue;
+      const { data } = await supabase.from(TABLE[kind]).select("application_no,first_name,last_name,status").in("application_no", want);
+      for (const r of data ?? []) info.set(r.application_no, { name: fullName(r), kind, status: r.status });
+    }
+    return info;
+  };
+
+  // 1. Waiting for the applicant to correct what the clerk marked.
+  const waiting: Array<{ application_no: string; kind: Kind; name: string; since: string; openFlags: number }> = [];
+  for (const kind of ["agent", "customer"] as Kind[]) {
+    const { data } = await supabase.from(TABLE[kind]).select("application_no,first_name,last_name,status_updated_at")
+      .eq("status", "CHANGES_REQUESTED").order("status_updated_at", { ascending: true }).limit(200);
+    for (const r of data ?? []) waiting.push({ application_no: r.application_no, kind, name: fullName(r), since: r.status_updated_at, openFlags: 0 });
+  }
+  if (waiting.length) {
+    const { data: fl } = await supabase.from("clerk_flags").select("application_no").eq("resolved", false).in("application_no", waiting.map((w) => w.application_no));
+    for (const f of fl ?? []) { const w = waiting.find((x) => x.application_no === f.application_no); if (w) w.openFlags++; }
+  }
+
+  // 2. The applicant rejected the team's changes: the supervisor must correct and send them again.
+  const { data: rej } = await supabase.from("edit_tickets").select("id,application_no,user_rejection_reason,decided_at,created_at")
+    .not("user_rejection_reason", "is", null).eq("status", "approved").order("id", { ascending: false }).limit(200);
+  const rejInfo = await lookup((rej ?? []).map((t) => t.application_no));
+  const rejectedChanges = (rej ?? []).map((t) => ({
+    ticket_id: t.id, application_no: t.application_no, name: rejInfo.get(t.application_no)?.name ?? "", kind: kindOf(t.application_no),
+    reason: t.user_rejection_reason, at: t.decided_at ?? t.created_at,
+  }));
+
+  // 3. Corrected and sent back by the applicant in the last 14 days, and where each one is now.
+  const { data: back } = await supabase.from("registration_status_history").select("application_no,at")
+    .eq("note", "Applicant submitted corrections").gte("at", since).order("id", { ascending: false }).limit(300);
+  const seen = new Set<string>();
+  const latest = (back ?? []).filter((b) => (seen.has(b.application_no) ? false : (seen.add(b.application_no), true)));
+  const backInfo = await lookup(latest.map((b) => b.application_no));
+  const resubmitted = latest.map((b) => ({
+    application_no: b.application_no, kind: kindOf(b.application_no), name: backInfo.get(b.application_no)?.name ?? "",
+    status: backInfo.get(b.application_no)?.status ?? "", at: b.at,
+  }));
+
+  res.json({ waitingForApplicant: waiting, rejectedChanges, resubmitted });
+}));
+
 // ---------------- clerk security events (deterrent logging) ----------------
 const eventLimiter = rateLimit({ windowMs: 60_000, limit: 30, standardHeaders: true, legacyHeaders: false });
 appRoutes.post("/security-event", eventLimiter, asyncH(async (req, res) => {

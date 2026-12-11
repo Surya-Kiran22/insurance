@@ -29,8 +29,7 @@ app.disable("x-powered-by");
 app.use(helmet());
 app.use(compression());
 app.use(cors({
-  // Forgiving: ignores spaces, quotes and a trailing slash in FRONTEND_ORIGIN.
-  origin: config.FRONTEND_ORIGIN.split(",").map((s) => s.trim().replace(/^["']|["']$/g, "").replace(/\/+$/, "")).filter(Boolean),
+  origin: config.FRONTEND_ORIGIN.split(",").map((s) => s.trim()),
   methods: ["GET", "POST", "PUT", "DELETE"],
   allowedHeaders: ["Content-Type", "Authorization", "X-Draft-Id", "X-Doc-Type"],
   maxAge: 600,

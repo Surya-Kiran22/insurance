@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../../lib/api";
 import FileField from "../FileField";
+import MultiSelect from "../MultiSelect";
 import { ASSOC_LABEL, BANKS, BANK_PROOF_LABEL, WORK_OPTIONS, type Catalog } from "../../lib/catalog";
 import type { Form, SectionProps } from "./agentForm";
 
@@ -40,18 +41,19 @@ export function InsuranceSection({ f, setF, cat }: { f: Form; setF: (fn: (s: For
       return { ...s, [k]: next };
     });
 
-  const group = (legend: string, k: ListKey, items: string[], label: (v: string) => string = (v) => v) => (
-    <fieldset className="field full"><legend>{legend}</legend>
-      <div className="checks">{items.map((v) => (
-        <label key={v}><input type="checkbox" checked={f[k].includes(v)} onChange={() => toggle(k, v)} /> {label(v)}</label>))}</div></fieldset>
+  const pick = (legend: string, k: ListKey, items: string[], empty: string) => (
+    <div className="field full"><label htmlFor={`ms-${k}`}>{legend}</label>
+      <MultiSelect id={`ms-${k}`} label={legend} options={items} value={f[k]} onChange={(next) => setF((s) => ({ ...s, [k]: next }))} emptyText={empty} /></div>
   );
 
   return (
     <>
       <h2 className="full sec">Insurance background</h2>
-      {group("Associated with", "associations", cat?.associations ?? [], (a) => ASSOC_LABEL[a] ?? a)}
-      {companyList.length > 0 && group("Companies you work with", "companies", companyList)}
-      {group("Achievements", "achievements", cat?.achievements ?? [])}
+      <fieldset className="field full"><legend>Associated with</legend>
+        <div className="checks">{(cat?.associations ?? []).map((a) => (
+          <label key={a}><input type="checkbox" checked={f.associations.includes(a)} onChange={() => toggle("associations", a)} /> {ASSOC_LABEL[a] ?? a}</label>))}</div></fieldset>
+      {pick("Companies you work with", "companies", companyList, "Tick an association above to see its companies")}
+      {pick("Achievements", "achievements", cat?.achievements ?? [], "No achievements available")}
     </>
   );
 }

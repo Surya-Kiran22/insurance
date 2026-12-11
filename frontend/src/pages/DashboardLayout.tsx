@@ -11,6 +11,7 @@ export default function DashboardLayout() {
         <nav className="dash-nav" aria-label="Dashboard">
           <NavLink to="/dashboard" end>Overview</NavLink>
           {can("registrations", "view") && <NavLink to="/dashboard/applications">Applications</NavLink>}
+          {can("registrations", "view") && me?.role !== "clerk" && <NavLink to="/dashboard/monitor">Corrections</NavLink>}
           {can("registrations", "view") && me?.role !== "clerk" && <NavLink to="/dashboard/tickets">Tickets</NavLink>}
           {can("staff", "view") && me?.role !== "clerk" && <NavLink to="/dashboard/staff">Staff</NavLink>}
           {(me?.role === "manager" || me?.role === "super_admin") && (can("offers", "view") || can("videos", "view")) && <NavLink to="/dashboard/content">Site content</NavLink>}
