@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { api } from "./api";
+import { cachedGet } from "./api";
 
 export type Catalog = {
   titles: string[]; associations: string[]; companies: Record<string, string[]>; achievements: string[];
@@ -9,10 +9,10 @@ export type Catalog = {
 let cached: Catalog | null = null;
 
 export function useCatalog() {
-  const [c, setC] = useState<Catalog | null>(cached);
+  const [c, setC] = useState<Catalog | null>(cached ?? cachedGet<Catalog>("/api/public/catalog", 3_600_000) ?? null);
   useEffect(() => {
-    if (cached) return;
-    api<Catalog>("/api/public/catalog").then((d) => { cached = d; setC(d); }).catch(() => undefined);
+    const d = cachedGet<Catalog>("/api/public/catalog", 3_600_000, (fresh) => { cached = fresh; setC(fresh); });
+    if (d) { cached = d; setC(d); }
   }, []);
   return c;
 }

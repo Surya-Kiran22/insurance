@@ -255,3 +255,10 @@ nav a.nav-cta:hover { background: var(--primary-600); color: #fff; }
 .flag-list { padding-left: 18px; display: grid; gap: 8px; }
 .flag-pill { position: fixed; right: 16px; bottom: 16px; z-index: 40; border: 0; border-radius: 999px; padding: 10px 16px; background: #dc2626; color: #fff; font-weight: 600; cursor: pointer; box-shadow: 0 8px 20px rgba(220,38,38,.4); animation: flagPulse 2s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .flag-pop, .flag-pill { animation: none; } }
+
+/* ---- snappy buttons ---- */
+a, button, .btn, select, summary, label[for], input[type="checkbox"], input[type="radio"] { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.btn, button { transition: transform .08s ease, box-shadow .15s ease, background-color .15s ease; }
+.btn:not(:disabled):active, button:not(:disabled):active { transform: scale(.97); }
+.btn:disabled { cursor: progress; opacity: .7; }
+.page-wait { max-width: 980px; margin: 24px auto; padding: 0 16px; }

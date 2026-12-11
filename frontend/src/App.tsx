@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { Route, Routes } from "react-router-dom";
 import Layout from "./components/Layout";
 import { RequireStaff, RequireUser } from "./components/RequireStaff";
-import { api } from "./lib/api";
+import { cachedGet } from "./lib/api";
 import Home from "./pages/Home";
 import CustomerLanding from "./pages/landing/CustomerLanding";
 import AgentLanding from "./pages/landing/AgentLanding";
@@ -18,23 +18,38 @@ import DashboardLayout from "./pages/DashboardLayout";
 import DashboardHome from "./pages/DashboardHome";
 
 // Heavier screens load on demand so the public pages stay light.
-const AgentRegister = lazy(() => import("./pages/AgentRegister"));
-const Account = lazy(() => import("./pages/Account"));
+const loadAgent = () => import("./pages/AgentRegister");
+const AgentRegister = lazy(loadAgent);
+const loadAccount = () => import("./pages/Account");
+const Account = lazy(loadAccount);
 const StaffManagement = lazy(() => import("./pages/StaffManagement"));
-const Applications = lazy(() => import("./pages/Applications"));
-const Monitor = lazy(() => import("./pages/Monitor"));
-const ApplicationDetail = lazy(() => import("./pages/ApplicationDetail"));
-const Tickets = lazy(() => import("./pages/Tickets"));
+const loadApplications = () => import("./pages/Applications");
+const Applications = lazy(loadApplications);
+const loadMonitor = () => import("./pages/Monitor");
+const Monitor = lazy(loadMonitor);
+const loadDetail = () => import("./pages/ApplicationDetail");
+const ApplicationDetail = lazy(loadDetail);
+const loadTickets = () => import("./pages/Tickets");
+const Tickets = lazy(loadTickets);
 const Content = lazy(() => import("./pages/Content"));
 const Audit = lazy(() => import("./pages/Audit"));
 const Grants = lazy(() => import("./pages/Grants"));
 const Health = lazy(() => import("./pages/Health"));
 
-const Wait = <p role="status" className="center">Loading...</p>;
+const Wait = <div role="status" aria-label="Loading" className="page-wait"><div className="skeleton" style={{ height: 28, width: "40%" }} /><div className="skeleton" style={{ height: 160, marginTop: 16 }} /></div>;
 
 export default function App() {
   const [maint, setMaint] = useState(false);
-  useEffect(() => { api<{ maintenance: boolean }>("/api/public/status", {}, 0).then((s) => setMaint(s.maintenance)).catch(() => undefined); }, []);
+  useEffect(() => {
+    const first = cachedGet<{ maintenance: boolean }>("/api/public/status", 30_000, (s) => setMaint(s.maintenance));
+    if (first) setMaint(first.maintenance);
+  }, []);
+  // Once the page is drawn, fetch the other screens quietly so their buttons open instantly.
+  useEffect(() => {
+    const run = () => { [loadAgent, loadAccount, loadApplications, loadDetail, loadMonitor, loadTickets].forEach((l) => void l().catch(() => undefined)); };
+    const w = window as unknown as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => void };
+    if (w.requestIdleCallback) w.requestIdleCallback(run, { timeout: 4000 }); else setTimeout(run, 2000);
+  }, []);
   return (
     <Suspense fallback={Wait}>
       <Routes>

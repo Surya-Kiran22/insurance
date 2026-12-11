@@ -72,3 +72,30 @@ export function download(blob: Blob, name: string) {
   a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
+
+// ---- cached GET for public data (content, catalog, status): answers instantly from memory or this tab's storage,
+// refreshes in the background, and shares one request between callers.
+const memo = new Map<string, { t: number; data: unknown }>();
+const inflight = new Map<string, Promise<unknown>>();
+
+export function cachedGet<T>(path: string, ttlMs: number, onFresh?: (d: T) => void): T | undefined {
+  const key = `api:${path}`;
+  let hit = memo.get(key) as { t: number; data: T } | undefined;
+  if (!hit) {
+    try { const raw = sessionStorage.getItem(key); if (raw) { hit = JSON.parse(raw) as { t: number; data: T }; memo.set(key, hit); } } catch { /* storage blocked */ }
+  }
+  if (!hit || Date.now() - hit.t > ttlMs) {
+    let p = inflight.get(key) as Promise<T> | undefined;
+    if (!p) {
+      p = api<T>(path, {}, 1).finally(() => inflight.delete(key));
+      inflight.set(key, p);
+    }
+    void p.then((data) => {
+      const entry = { t: Date.now(), data };
+      memo.set(key, entry);
+      try { sessionStorage.setItem(key, JSON.stringify(entry)); } catch { /* ignore */ }
+      onFresh?.(data);
+    }).catch(() => undefined);
+  }
+  return hit?.data;
+}

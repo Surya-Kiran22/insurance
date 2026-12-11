@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { api } from "../lib/api";
+import { cachedGet } from "../lib/api";
 import Reveal from "../components/Reveal";
 import Hero3D from "../components/landing/Hero3D";
 
@@ -13,8 +13,13 @@ const AUDIENCES = [
 ];
 
 export default function Home() {
-  const [c, setC] = useState<Content | null>(null);
-  useEffect(() => { api<Content>("/api/public/content").then(setC).catch(() => setC({ offers: [], video: null })); }, []);
+  const [c, setC] = useState<Content | null>(() => cachedGet<Content>("/api/public/content", 60_000) ?? null);
+  useEffect(() => {
+    const first = cachedGet<Content>("/api/public/content", 60_000, setC);
+    if (first) setC(first);
+    const t = setTimeout(() => setC((cur) => cur ?? { offers: [], video: null }), 20_000); // never leave the box loading forever
+    return () => clearTimeout(t);
+  }, []);
   const hasOffers = !!c && c.offers.length > 0;
 
   return (
